@@ -4,6 +4,7 @@ import { idParamSchema } from '../../validators/id.validator.js';
 import {
   addProdutoOrdemServicoSchema,
   addServicoOrdemServicoSchema,
+  createOrdemServicoFromOrcamentoSchema,
   createOrdemServicoSchema,
   updateOrdemServicoSchema,
   updateStatusOrdemServicoSchema,
@@ -18,6 +19,25 @@ class OrdemServicoController {
       const ordemServico = await ordemServicoService.create(data);
 
       return success(res, ordemServico, 'Ordem de serviço criada com sucesso.', 201);
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  async createFromOrcamento(req, res, next) {
+    try {
+      const { id } = idParamSchema.parse({ id: req.params.orcamentoId });
+
+      const data = createOrdemServicoFromOrcamentoSchema.parse(req.body);
+
+      const ordemServico = await ordemServicoService.createFromOrcamento(id, data);
+
+      return success(
+        res,
+        ordemServico,
+        'Ordem de serviço criada a partir do orçamento com sucesso.',
+        201,
+      );
     } catch (error) {
       next(error);
     }

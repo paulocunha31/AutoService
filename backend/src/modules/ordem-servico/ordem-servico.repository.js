@@ -1,8 +1,8 @@
 import prisma from '../../config/database.js';
 
 class OrdemServicoRepository {
-  async create(data) {
-    return prisma.ordemServico.create({
+  async create(data, client = prisma) {
+    return client.ordemServico.create({
       data,
     });
   }

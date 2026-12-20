@@ -224,6 +224,13 @@ class OrcamentoService {
   async updateStatus(id, novoStatus) {
     return prisma.$transaction(async (tx) => {
       const orcamento = await this.findById(id, tx);
+      if (
+        novoStatus === 'APROVADO' &&
+        orcamento.validade &&
+        new Date(orcamento.validade) < new Date()
+      ) {
+        throw new AppError('Não é possível aprovar um orçamento vencido.', 400);
+      }
 
       if (
         novoStatus === 'APROVADO' &&

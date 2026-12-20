@@ -16,6 +16,12 @@ export const createOrdemServicoSchema = z.object({
   desconto: z.number().min(0, 'O desconto não pode ser negativo.').default(0),
 });
 
+export const createOrdemServicoFromOrcamentoSchema = createOrdemServicoSchema.omit({
+  clienteId: true,
+  veiculoId: true,
+  desconto: true,
+});
+
 export const updateOrdemServicoSchema = createOrdemServicoSchema
   .omit({
     clienteId: true,

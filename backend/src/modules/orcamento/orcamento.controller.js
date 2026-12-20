@@ -78,7 +78,7 @@ class OrcamentoController {
 
       const orcamento = await orcamentoService.addServico(id, data);
 
-      return success(res, orcamento, 'Servico adicionado ao orçamento com sucesso.', 201);
+      return success(res, orcamento, 'Serviço adicionado ao orçamento com sucesso.', 201);
     } catch (error) {
       next(error);
     }

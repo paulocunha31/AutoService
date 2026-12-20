@@ -11,6 +11,8 @@ router.post('/', OrdemServicoController.create);
 
 router.get('/', OrdemServicoController.findAll);
 
+router.post('/orcamento/:orcamentoId', OrdemServicoController.createFromOrcamento);
+
 router.get('/:id', OrdemServicoController.findById);
 
 router.put('/:id', OrdemServicoController.update);

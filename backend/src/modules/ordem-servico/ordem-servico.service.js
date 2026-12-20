@@ -2,6 +2,7 @@ import { Prisma } from '@prisma/client';
 
 import prisma from '../../config/database.js';
 import AppError from '../../errors/AppError.js';
+import orcamentoRepository from '../../modules/orcamento/orcamento.repository.js';
 import clienteRepository from '../cliente/cliente.repository.js';
 import produtoRepository from '../produto/produto.repository.js';
 import servicoRepository from '../servico/servico.repository.js';
@@ -33,6 +34,96 @@ class OrdemServicoService {
     const ordemServico = await ordemServicoRepository.create(data);
 
     return ordemServico;
+  }
+
+  async createFromOrcamento(orcamentoId, data) {
+    return prisma.$transaction(async (tx) => {
+      const orcamento = await orcamentoRepository.findById(orcamentoId, tx);
+
+      if (!orcamento) {
+        throw new AppError('Orçamento não encontrado', 404);
+      }
+
+      if (orcamento.status !== 'APROVADO') {
+        throw new AppError(
+          'Somente orçamentos aprovados podem ser convertidos em ordem de serviço.',
+          400,
+        );
+      }
+
+      if (orcamento.validade && new Date(orcamento.validade) < new Date()) {
+        throw new AppError(
+          'Não é possível converter um orçamento vencido em ordem de serviço.',
+          400,
+        );
+      }
+
+      const ordemExistente = await tx.ordemServico.findUnique({
+        where: { orcamentoId },
+      });
+
+      if (ordemExistente) {
+        throw new AppError('Este orçamento já foi convertido em uma ordem de serviço.', 400);
+      }
+
+      if (!orcamento.cliente || !orcamento.cliente.ativo) {
+        throw new AppError('Cliente não encontrado ou inativo.', 404);
+      }
+
+      if (!orcamento.veiculo || !orcamento.veiculo.ativo) {
+        throw new AppError('Veículo não encontrado ou inativo.', 404);
+      }
+
+      const dataEntrada = data.dataEntrada ?? new Date();
+
+      this.validarDatas(dataEntrada, data.dataEntregaPrevista);
+
+      const ordemServico = await ordemServicoRepository.create(
+        {
+          orcamentoId,
+          clienteId: orcamento.clienteId,
+          veiculoId: orcamento.veiculoId,
+          dataEntrada,
+          dataEntregaPrevista: data.dataEntregaPrevista,
+          problema: data.problema,
+          diagnostico: data.diagnostico,
+          observacoes: data.observacoes,
+          valorMaoObra: orcamento.valorMaoObra,
+          valorProdutos: orcamento.valorProdutos,
+          desconto: orcamento.desconto,
+          valorTotal: orcamento.valorTotal,
+        },
+        tx,
+      );
+
+      for (const item of orcamento.servicos) {
+        await ordemServicoRepository.addServico(
+          {
+            ordemServicoId: ordemServico.id,
+            servicoId: item.servicoId,
+            quantidade: item.quantidade,
+            precoUnitario: item.precoUnitario,
+            subtotal: item.subtotal,
+          },
+          tx,
+        );
+      }
+
+      for (const item of orcamento.produtos) {
+        await ordemServicoRepository.addProduto(
+          {
+            ordemServicoId: ordemServico.id,
+            produtoId: item.produtoId,
+            quantidade: item.quantidade,
+            precoUnitario: item.precoUnitario,
+            subtotal: item.subtotal,
+          },
+          tx,
+        );
+      }
+
+      return this.findById(ordemServico.id, tx);
+    });
   }
 
   async findAll() {
